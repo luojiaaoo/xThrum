@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-xThrum 用 Docker 运行 `lookbusy`，按配置生成 CPU 和内存负载。让监控面板上的负载曲线看起来忙一点，省得被说负载太低。
+xThrum 在 Docker 中运行 `lookbusy` 和内存调节脚本，让主机的 CPU 和内存总占用接近设定值。
 
 运行前请启动 Docker 服务，并确保当前用户可以执行 Docker 命令。
 
@@ -43,8 +43,10 @@ docker logs --tail 50 lookbusy
 
 | 配置项 | 默认值 | 含义 |
 | --- | --- | --- |
-| `cpu_percent` | `40` | CPU 目标负载。 |
-| `memory_percent` | `60` | 以内核报告的总内存为基数计算内存负载，取值为 0 到 100。 |
+| `cpu_percent` | `40` | 主机 CPU 总占用目标。`lookbusy` 会根据已有负载调节自身用量。 |
+| `memory_percent` | `60` | 主机内存总占用目标，取值为 0 到 100。以 `MemTotal - MemAvailable` 统计已用量，按差额分配或释放。 |
+
+应用本身的用量超过目标时，压测进程会减少自身占用。实际读数随应用负载、容器限制和监控软件的统计口径变化。
 
 修改后重新创建容器，使配置生效。
 
@@ -62,7 +64,8 @@ docker logs --tail 50 lookbusy
 ├── stop.sh            停止并移除容器
 └── app/
     ├── Dockerfile     按目标架构打包容器镜像
-    ├── entrypoint.sh  计算内存用量并运行 lookbusy
+    ├── entrypoint.sh  启动默认负载或转发自定义参数
+    ├── load.py        启动 lookbusy 并调节内存占用
     ├── lookbusy-arm   ARM64 可执行文件
     └── lookbusy-x86   x86_64 构建所用的文件
 ```

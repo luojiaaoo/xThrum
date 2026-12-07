@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-xThrum runs `lookbusy` in Docker to generate configurable CPU and memory load. Give your monitoring dashboard a little more to show and head off comments about low utilization.
+xThrum runs `lookbusy` and a memory controller in Docker to bring the host's total CPU and memory usage toward configured targets.
 
 Before getting started, make sure Docker is running and your user can run Docker commands.
 
@@ -43,8 +43,10 @@ Edit these settings at the top of `start.sh`. Enter percentages as numbers, such
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `cpu_percent` | `40` | Target CPU utilization. |
-| `memory_percent` | `60` | Percentage of total memory reported by the kernel, from 0 to 100. |
+| `cpu_percent` | `40` | Target total host CPU usage. `lookbusy` adjusts its own load based on existing usage. |
+| `memory_percent` | `60` | Target total host memory usage, from 0 to 100. The controller measures used memory as `MemTotal - MemAvailable` and allocates or releases memory to close the gap. |
+
+When applications exceed a target, the load generator reduces its own usage. Observed values depend on the application workload, container limits, and monitoring software's metrics.
 
 Recreate the container to apply changes.
 
@@ -62,7 +64,8 @@ When creating a container, you can pass custom command-line arguments to `start.
 ├── stop.sh            Stops and removes the container
 └── app/
     ├── Dockerfile     Packages the image for the target architecture
-    ├── entrypoint.sh  Calculates the memory load and runs lookbusy
+    ├── entrypoint.sh  Starts the default load or forwards custom arguments
+    ├── load.py        Starts lookbusy and adjusts memory usage
     ├── lookbusy-arm   Executable for ARM64 builds
     └── lookbusy-x86   File used for x86_64 builds
 ```

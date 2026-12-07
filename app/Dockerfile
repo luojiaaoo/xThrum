@@ -1,4 +1,6 @@
-FROM m.daocloud.io/docker.io/library/debian:trixie-slim AS binary
+FROM m.daocloud.io/docker.io/library/python:3.13-slim-trixie AS base
+
+FROM base AS binary
 
 WORKDIR /build
 COPY lookbusy-arm lookbusy-x86 entrypoint.sh ./
@@ -17,9 +19,10 @@ RUN set -eu; \
     chmod 755 "$binary" entrypoint.sh; \
     mv "$binary" lookbusy
 
-FROM m.daocloud.io/docker.io/library/debian:trixie-slim
+FROM base
 
 WORKDIR /app/lookbusy
 COPY --from=binary /build/lookbusy /build/entrypoint.sh ./
+COPY load.py ./
 
 ENTRYPOINT ["/app/lookbusy/entrypoint.sh"]
