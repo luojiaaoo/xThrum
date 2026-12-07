@@ -1,26 +1,25 @@
-FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS binary
+FROM m.daocloud.io/docker.io/library/debian:trixie-slim AS binary
 
-ARG TARGETARCH
 WORKDIR /build
-COPY --chmod=755 lookbusy-arm lookbusy-x86 ./
+COPY lookbusy-arm lookbusy-x86 entrypoint.sh ./
 
-# ELF 文件头的 e_machine 字段偏移为 18 字节，arm64 和 amd64 均使用小端序。
 RUN set -eu; \
-    case "$TARGETARCH" in \
+    target_arch=$(dpkg --print-architecture); \
+    case "$target_arch" in \
         arm64) binary=lookbusy-arm; machine=b700 ;; \
         amd64) binary=lookbusy-x86; machine=3e00 ;; \
-        *) printf 'Unsupported architecture: %s\n' "$TARGETARCH" >&2; exit 1 ;; \
+        *) printf 'Unsupported architecture: %s\n' "$target_arch" >&2; exit 1 ;; \
     esac; \
     if [ "$(od -An -tx1 -j 18 -N 2 "$binary" | tr -d '[:space:]')" != "$machine" ]; then \
-        printf '%s does not match the target architecture %s.\n' "$binary" "$TARGETARCH" >&2; \
+        printf '%s does not match the target architecture %s.\n' "$binary" "$target_arch" >&2; \
         exit 1; \
     fi; \
+    chmod 755 "$binary" entrypoint.sh; \
     mv "$binary" lookbusy
 
-FROM debian:bookworm-slim
+FROM m.daocloud.io/docker.io/library/debian:trixie-slim
 
 WORKDIR /app/lookbusy
-COPY --from=binary /build/lookbusy ./lookbusy
-COPY --chmod=755 entrypoint.sh ./
+COPY --from=binary /build/lookbusy /build/entrypoint.sh ./
 
 ENTRYPOINT ["/app/lookbusy/entrypoint.sh"]
